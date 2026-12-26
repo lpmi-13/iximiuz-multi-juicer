@@ -1,0 +1,57 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font-family: system-ui, sans-serif; color: #f1f5ed; background: #121b18; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.masthead, main { width: min(1440px, 100%); margin: 0 auto; padding: 28px clamp(18px, 4vw, 68px); }
+.masthead { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding-top: 46px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2.05rem, 5vw, 4.5rem); line-height: 1; letter-spacing: -.065em; }
+h2 { font-size: 1.4rem; letter-spacing: -.03em; }
+h3 { font-size: .95rem; }
+.eyebrow { color: #a9e27b; text-transform: uppercase; letter-spacing: .16em; font-size: .75rem; font-weight: 700; margin-bottom: 12px; }
+.connection { text-align: right; display: grid; gap: 5px; color: #a9e27b; }
+.connection span, .section-heading span, small, time, footer { color: #abb9af; font-size: .85rem; }
+.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-block: 1px solid #394a40; padding: 14px 0; margin-bottom: 24px; }
+button, select, input:not([type=range], [type=checkbox]) { background: #203229; border: 1px solid #435b4d; border-radius: 6px; color: inherit; padding: 8px 10px; font: inherit; }
+button:not(:disabled), summary, select { cursor: pointer; }
+button:hover:not(:disabled) { background: #31483a; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #d7ffa9; outline-offset: 3px; }
+button:disabled, input:disabled { opacity: .5; }
+input[type=range], input[type=checkbox] { accent-color: #a9e27b; }
+.scrubber { display: flex; align-items: center; flex: 1 1 240px; gap: 8px; }
+.scrubber input { flex: 1; min-width: 80px; }
+output { min-width: 7ch; font-variant-numeric: tabular-nums; }
+.dashboard { display: grid; grid-template-columns: minmax(0, 3fr) minmax(270px, 2fr); gap: 22px; }
+.standings, aside > section, .host { border: 1px solid #394a40; border-radius: 12px; background: #192720; padding: clamp(14px, 2.6vw, 28px); }
+aside { display: grid; gap: 18px; align-content: start; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { color: #c9d7cc; font-size: .8rem; font-weight: 600; }
+th, td { padding: 12px 6px; text-align: left; border-bottom: 1px solid #394a40; white-space: nowrap; }
+td:nth-child(3) { font-weight: 750; }
+td:first-child { text-align: center; width: 56px; }
+tbody tr:first-child td:first-child { color: #a9e27b; font-weight: 800; }
+.team-button { background: transparent; border-color: transparent; text-align: left; padding: 5px 4px; }
+.team-button[aria-pressed=true] { color: #a9e27b; text-decoration: underline; }
+.ready, .delta, .first { color: #a9e27b; }
+.waiting, .notice { color: #f4ca86; }
+.notice { padding: 0 0 20px; }
+#team-detail { border-top: 1px solid #394a40; margin-top: 24px; padding-top: 20px; }
+#history { display: block; width: 100%; height: 140px; margin: 12px 0; }
+#categories { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+#categories li { background: #24382d; border-radius: 5px; padding: 5px 8px; }
+.rail, .timeline { display: grid; gap: 10px; }
+.highlight { background: #263d2e; border-left: 3px solid #a9e27b; padding: 10px 12px; }
+.timeline { list-style: none; padding: 0; margin: 0; max-height: 430px; overflow: auto; }
+.timeline li { border-bottom: 1px solid #394a40; padding: 4px 0 10px; }
+.timeline p, .highlight p { margin-bottom: 5px; overflow-wrap: anywhere; }
+.host { margin-top: 18px; }
+.host form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 15px; }
+.host label { display: grid; gap: 4px; max-width: 100%; min-width: 0; }
+.host select { max-width: 100%; }
+a { color: #a9e27b; }
+footer { padding: 18px 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 840px) { .dashboard { grid-template-columns: 1fr; } }
+@media (max-width: 470px) { .masthead { align-items: start; flex-direction: column; } .connection { text-align: left; } }

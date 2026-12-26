@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121b18">
+  <title>Multi Juicer Spectator</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Multi Juicer</p>
+      <h1>Spectator board</h1>
+    </div>
+    <div class="connection">
+      <strong id="source" role="status">Waiting for scores</strong>
+      <span id="source-detail"></span>
+    </div>
+  </header>
+  <main>
+    <section class="controls" aria-label="Replay controls">
+      <button id="play" type="button">Play replay</button>
+      <label class="scrubber"><span class="visually-hidden">Replay time</span><input id="scrub" type="range" min="0" max="0" value="0"><output id="time" for="scrub">—</output></label>
+      <button id="live" type="button">Jump to latest</button>
+      <label><input id="technical" type="checkbox"> Technical detail</label>
+    </section>
+    <p class="notice" id="gap" hidden>Some events fell outside the source feed window. Current scores use the latest scoreboard.</p>
+    <div class="dashboard">
+      <section class="standings">
+        <div class="section-heading">
+          <h2>Standings</h2>
+          <span id="team-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Points</th><th scope="col">Solved</th><th scope="col">Shop</th></tr></thead>
+            <tbody id="scores"></tbody>
+          </table>
+        </div>
+        <section id="team-detail" hidden>
+          <div class="section-heading">
+            <h2 id="detail-title"></h2>
+            <span id="team-readiness"></span>
+          </div>
+          <p id="detail-summary"></p>
+          <canvas id="history" role="img" aria-label="Team score history"></canvas>
+          <h3>Solves by category</h3>
+          <ul id="categories"></ul>
+        </section>
+      </section>
+      <aside>
+        <section>
+          <div class="section-heading"><h2>Highlights</h2></div>
+          <div id="highlights" class="rail"></div>
+        </section>
+        <section class="timeline-section">
+          <div class="section-heading">
+            <h2>Timeline</h2>
+            <label><span class="visually-hidden">Filter events by team</span><select id="filter"><option value="">All teams</option></select></label>
+          </div>
+          <ol id="events" class="timeline"></ol>
+        </section>
+      </aside>
+    </div>
+    <details class="host">
+      <summary>Host controls</summary>
+      <form id="pin">
+        <label>Event <select id="pin-event" required></select></label>
+        <label>Caption <input id="caption" maxlength="240" placeholder="Add a short caption"></label>
+        <label>Host token <input id="token" type="password" autocomplete="off" required></label>
+        <button type="submit">Pin highlight</button>
+        <span id="host-status" role="status"></span>
+      </form>
+    </details>
+    <footer><a href="/api/replay.jsonl" download="replay.jsonl">Download event replay</a></footer>
+  </main>
+</body>
+</html>

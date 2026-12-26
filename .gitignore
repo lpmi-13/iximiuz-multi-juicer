@@ -1,0 +1,4 @@
+/dist/
+/results/
+__pycache__/
+*.sqlite3*

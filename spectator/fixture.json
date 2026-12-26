@@ -1,0 +1,123 @@
+{
+  "snapshot": {
+    "total": 3,
+    "gap": false,
+    "updated": "2026-01-01T12:02:12Z",
+    "teams": [
+      {
+        "team": "citrus-crew",
+        "score": 40,
+        "solved": 2,
+        "ready": true,
+        "rank": 1
+      },
+      {
+        "team": "orchard-ops",
+        "score": 30,
+        "solved": 2,
+        "ready": true,
+        "rank": 2
+      },
+      {
+        "team": "zest-lab",
+        "score": 0,
+        "solved": 0,
+        "ready": false,
+        "rank": 3
+      }
+    ]
+  },
+  "events": [
+    {
+      "event_time": "2026-01-01T12:00:00Z",
+      "kind": "team_created",
+      "team": "citrus-crew"
+    },
+    {
+      "event_time": "2026-01-01T12:00:08Z",
+      "kind": "team_created",
+      "team": "orchard-ops"
+    },
+    {
+      "event_time": "2026-01-01T12:00:20Z",
+      "kind": "team_status",
+      "team": "citrus-crew",
+      "data": {
+        "ready": true
+      }
+    },
+    {
+      "event_time": "2026-01-01T12:00:24Z",
+      "kind": "team_created",
+      "team": "zest-lab"
+    },
+    {
+      "event_time": "2026-01-01T12:00:36Z",
+      "kind": "team_status",
+      "team": "orchard-ops",
+      "data": {
+        "ready": true
+      }
+    },
+    {
+      "event_time": "2026-01-01T12:00:41Z",
+      "kind": "team_status",
+      "team": "zest-lab",
+      "data": {
+        "ready": false
+      }
+    },
+    {
+      "event_time": "2026-01-01T12:00:52Z",
+      "kind": "challenge_solved",
+      "team": "citrus-crew",
+      "key": "inventory-basics",
+      "data": {
+        "name": "Inventory Basics",
+        "category": "Orientation",
+        "difficulty": 1,
+        "points": 10,
+        "first": true
+      }
+    },
+    {
+      "event_time": "2026-01-01T12:01:18Z",
+      "kind": "challenge_solved",
+      "team": "orchard-ops",
+      "key": "stockroom",
+      "data": {
+        "name": "Stockroom Survey",
+        "category": "Data handling",
+        "difficulty": 2,
+        "points": 20,
+        "first": true
+      }
+    },
+    {
+      "event_time": "2026-01-01T12:01:50Z",
+      "kind": "challenge_solved",
+      "team": "citrus-crew",
+      "key": "order-review",
+      "data": {
+        "name": "Order Review",
+        "category": "Workflows",
+        "difficulty": 3,
+        "points": 30,
+        "first": true
+      }
+    },
+    {
+      "event_time": "2026-01-01T12:02:12Z",
+      "kind": "challenge_solved",
+      "team": "orchard-ops",
+      "key": "inventory-basics",
+      "data": {
+        "name": "Inventory Basics",
+        "category": "Orientation",
+        "difficulty": 1,
+        "points": 10,
+        "first": false
+      }
+    }
+  ]
+}

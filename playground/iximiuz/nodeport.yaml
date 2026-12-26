@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: multi-juicer-web
+  namespace: multi-juicer
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: multi-juicer
+    app.kubernetes.io/instance: multi-juicer-multi-juicer
+    app.kubernetes.io/part-of: multi-juicer
+  ports:
+    - name: web
+      port: 8080
+      targetPort: http
+      nodePort: 30080

@@ -1,0 +1,18 @@
+repository: lab.invalid/multi-juicer
+tag: "863e78b9d914"
+imagePullPolicy: IfNotPresent
+replicas: 1
+cookie:
+  secure: true
+ingress:
+  enabled: false
+service:
+  type: ClusterIP
+config:
+  maxInstances: 2
+  juiceShop:
+    image: docker.io/bkimminich/juice-shop
+    tag: v20.5.0
+    imagePullPolicy: IfNotPresent
+    llm:
+      enabled: false

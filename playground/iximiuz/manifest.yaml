@@ -1,0 +1,39 @@
+kind: playground
+name: multi-juicer-lab
+base: flexbox
+title: Multi Juicer Lab
+description: A single-node Multi Juicer evaluation lab.
+categories: [kubernetes]
+playground:
+  networks:
+    - name: local
+      subnet: 172.16.0.0/24
+  machines:
+    - name: k3s-01
+      users:
+        - name: root
+        - name: laborant
+          default: true
+      drives:
+        - source: k3s-bare
+          mount: /
+          size: 30GiB
+      network:
+        interfaces:
+          - network: local
+      resources:
+        cpuCount: 2
+        ramSize: 4GiB
+  tabs:
+    - kind: terminal
+      name: Terminal
+      machine: k3s-01
+    - kind: http-port
+      name: Multi Juicer
+      machine: k3s-01
+      number: 30080
+      target: window
+  accessControl:
+    canList: [owner]
+    canRead: [owner]
+    canStart: [owner]
