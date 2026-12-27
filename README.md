@@ -1,8 +1,86 @@
 # Multi Juicer on iximiuz Labs
 
-This workspace deploys Multi Juicer from commit `863e78b9d91461f2db9d1e3eb5d789a215dd34dd` with Juice Shop `v20.5.0`. It includes a private single-node lab, a reproducible K3s benchmark, and a spectator board with fixture and live replay.
+## Public playground
 
-## Private lab
+Sign in to iximiuz Labs and start the [Multi Juicer playground](https://labs.iximiuz.com/playgrounds/multi-juicer-lab-800b1e4a). It installs Multi Juicer 10.5.0 on a single K3s node. It has room for four teams, each with its own Juice Shop. Whoever starts the playground is the admin of that session. Team members don't start anything. They only open the link the admin sends them.
+
+You can also start the playground from an authenticated `labctl` session.
+
+```bash
+labctl playground start --open multi-juicer-lab-800b1e4a
+```
+
+### Invite your teams
+
+The same steps appear in the **Terminal** tab when the playground opens.
+
+1. Click **Expose Port** at the top right. Choose machine `k3s-01` and port `30080`, and set the access to **Public**. Copy the URL.
+2. In the **Terminal** tab, run `team-links` with that URL and the team names you want. It creates the teams and prints a join link for each one.
+
+   ```bash
+   team-links https://YOUR-PUBLIC-URL red-team blue-team
+   ```
+
+3. Try a link in a private browser window. If it asks you to sign in to Labs, the port is still private, so expose it again with Public access.
+4. Send each team its own link. Opening the link signs them in, with no team name, passcode, or Labs account needed.
+
+Team names can be anything with 3 to 16 lowercase letters, numbers, or hyphens, starting and ending with a letter or number. `admin` is reserved for the admin sign-in.
+
+| Command | What it does |
+| --- | --- |
+| `team-links` | Prints the links for all teams again |
+| `team-links green-team` | Adds a team, using the URL from last time |
+| `team-links --reset red-team` | Replaces a team's link. The old link stops working |
+| `team-links --admin` | Prints your sign-in link for the admin page, where you can restart or delete teams |
+
+### Who can get in
+
+| What | Who can use it | How to treat it |
+| --- | --- | --- |
+| **Multi Juicer** tab | Only you, signed in to Labs | Don't share links copied from it. Others get a Labs sign-in page |
+| Public URL | Anyone on the internet who has it | They can see the scoreboard, and can create a team while fewer than four exist. Create all four teams yourself to prevent that |
+| Team link | Anyone who has it | It contains the team's passcode, so treat it like a password and send it privately |
+| Admin link and terminal | Only you | Either one gives control over every team. The terminal also has root access to the VM |
+
+- Resetting a link stops new people from joining with the old one. People who already joined stay signed in. To remove them, delete the team and create one with a different name.
+- Juice Shop is vulnerable on purpose. Tell players not to enter real passwords or personal data.
+- Each team has its own Juice Shop, and a NetworkPolicy lets only Multi Juicer connect to it. Teams still share one Kubernetes namespace and one VM, so this doesn't protect against someone breaking out of a container.
+- Multi Juicer doesn't check who reports a solved challenge. A team that can run code in its own container can add fake solves for any team, so review the scores before awarding prizes.
+- The links stop working when the playground ends. Stop it when your event is over.
+
+### Publish a new version
+
+You need Docker, logged in to GHCR with permission to push packages, and an authenticated `labctl`.
+
+```bash
+bash playground/iximiuz/publish.sh
+```
+
+The script builds the playground's disk image from `public-rootfs.Dockerfile`, with the Multi Juicer and Juice Shop images preloaded. It pushes the image to `ghcr.io/lpmi-13/multi-juicer-lab-rootfs`, checks that anyone can read it, pins its digest in `manifest.yaml`, and updates the public playground. The first run publishes `v1`. Later runs publish `v2`, `v3`, and so on. Commit the updated `manifest.yaml` afterwards.
+
+- **First run:** new GHCR packages are private, so the script stops after the push. Set the package's visibility to Public on GitHub, then run the script again.
+- **Text or setting changes only:** if you only changed `manifest.yaml`, run `bash playground/iximiuz/publish.sh --sync-remote`. It updates the playground without building an image. Use it too if a publish failed at the playground update.
+- **New Multi Juicer version:** change `--version` in `manifest.yaml`, then publish. The script preloads the matching images.
+- **Specific version:** pass a tag, such as `publish.sh v5`, to skip the automatic increment.
+- **Different target:** set `PLAYGROUND_NAME` or `ROOTFS_IMAGE` to publish to another playground or package.
+
+Sessions that are already running keep the version they started with.
+
+### Make your own copy
+
+To make your own reusable copy, download or clone this repository and create a playground from `playground/iximiuz/manifest.yaml`. To restrict the copy to your account, set the three `accessControl` lists to `[owner]` before creating it.
+
+```bash
+LAB_NAME=$(labctl playground create multi-juicer-lab --base flexbox \
+  --file playground/iximiuz/manifest.yaml --quiet)
+labctl playground start --open "$LAB_NAME"
+```
+
+To change the number of teams, set `config.maxInstances` in the manifest to one more than the number you want, and update the team count in the welcome text and description. Four teams fit on 2 vCPU and 4 GiB. Test larger events before you run them.
+
+## Private development lab
+
+The private development and benchmark scripts deploy Multi Juicer from commit `863e78b9d91461f2db9d1e3eb5d789a215dd34dd` with Juice Shop `v20.5.0`. The workspace also includes a spectator board with fixture and live replay.
 
 Use Bash, Docker with Buildx, Helm, and an authenticated `labctl` on the workstation. The scripts default to the sibling `../multi-juicer` checkout and stage the linux/amd64 images and chart under `dist/lab`. Set `MULTI_JUICER_SRC` or `LAB_BUNDLE` to use different paths.
 
@@ -25,18 +103,9 @@ printf '\n'
 
 `run-lab.sh deploy "$PLAY_ID" 2` raises the sequential limit to two teams. On the pinned revision, the Helm value is one higher than the intended team count. Create `team-two` and use two separately signed-in browser profiles to verify that both shops remain responsive for ten minutes. Check that a third join hits the cap. Capture `run-lab.sh diagnostics "$PLAY_ID"` to a local results directory, including resource pressure, restarts, and events. Destroy disposable runs after collecting results.
 
-### Reusable definition and root filesystem
+### Baked root filesystem
 
-Create an owner-only custom definition with the included manifest. The fixed NodePort is available in a separate window. Quote the returned slug in future commands.
-
-```bash
-LAB_NAME=$(rtk labctl playground create multi-juicer-lab --base flexbox \
-  --file playground/iximiuz/manifest.yaml --quiet)
-rtk labctl playground manifest "$LAB_NAME"
-rtk proxy bash playground/iximiuz/run-lab.sh start "$LAB_NAME"
-```
-
-For fully baked starts, build `playground/iximiuz/rootfs.Dockerfile` with `dist/lab` as context and `--platform linux/amd64`. Publish only approved public content. Verify anonymous access using an empty Docker configuration, then run `python3 playground/iximiuz/baked-manifest.py ghcr.io/<namespace>/<rootfs>@sha256:<digest>`. Review the rendered ACL and update the stored definition. The bounded init task installs an absent release and checks the NodePort. Inspect it with `labctl playground tasks "$PLAY_ID"`. Save the last working manifest and image digest so you can roll back. [Custom root filesystems](https://labs.iximiuz.com/docs/custom-playgrounds/custom-rootfs) · [Init tasks](https://labs.iximiuz.com/docs/custom-playgrounds/init-tasks)
+For fully baked starts, build `playground/iximiuz/rootfs.Dockerfile` with `dist/lab` as context and `--platform linux/amd64`. Publish only approved public content. Verify anonymous access using an empty Docker configuration, then run `python3 playground/iximiuz/baked-manifest.py ghcr.io/<namespace>/<rootfs>@sha256:<digest>`. Create or update an owner-only development playground with the rendered manifest. The bounded init task installs an absent release and checks the NodePort. Inspect it with `labctl playground tasks "$PLAY_ID"`. Save the last working manifest and image digest so you can roll back. [Custom root filesystems](https://labs.iximiuz.com/docs/custom-playgrounds/custom-rootfs) · [Init tasks](https://labs.iximiuz.com/docs/custom-playgrounds/init-tasks)
 
 ### Paid rollout
 

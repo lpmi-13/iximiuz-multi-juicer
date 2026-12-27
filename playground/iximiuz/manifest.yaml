@@ -2,7 +2,37 @@ kind: playground
 name: multi-juicer-lab
 base: flexbox
 title: Multi Juicer Lab
-description: A single-node Multi Juicer evaluation lab.
+description: Host a Juice Shop event for up to four teams. You start it, then send each team a join link.
+markdown: |
+  Multi Juicer gives each team its own [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/) and a shared scoreboard. This playground has room for four teams.
+
+  ## Set up your teams
+
+  If you start the playground, you're the admin. Team members don't start anything. They only open the link you send them.
+
+  1. Start the playground and wait for the installation to finish.
+  2. Click **Expose Port** at the top right. Choose machine `k3s-01` and port `30080`, and set the access to **Public**. Copy the URL.
+  3. In the **Terminal** tab, run `team-links` with that URL and the team names you want.
+
+     ```bash
+     team-links https://YOUR-PUBLIC-URL red-team blue-team
+     ```
+
+  4. Try a link in a private browser window. If it asks you to sign in to Labs, the port is still private, so expose it again with **Public** access.
+  5. Send each team its own link. Opening the link signs them in, with no team name or passcode to type.
+
+  You can use any team names with 3 to 16 lowercase letters, numbers, or hyphens. `admin` is reserved.
+
+  The **Multi Juicer** tab is private to you, so a join link copied from there won't work for anyone else. Run `team-links --admin` to get your own sign-in link for the admin page.
+
+  ## Who can get in
+
+  - **The public URL is open to the internet.** Anyone who has it can see the scoreboard. They can also create a team while fewer than four exist.
+  - **A team link works like a password.** Anyone who opens it joins that team, so send it privately. If one leaks, run `team-links --reset red-team` to replace it. People who already joined stay signed in.
+  - **The terminal and the admin link are for you only.** Either one gives control over every team.
+  - **Juice Shop is vulnerable on purpose.** Don't enter real passwords or personal data. Teams can't connect to each other's Juice Shop, but they share one VM, so don't treat this as strong isolation.
+
+  Everything, including the links, stops working when the playground ends.
 categories: [kubernetes]
 playground:
   networks:
@@ -14,8 +44,43 @@ playground:
         - name: root
         - name: laborant
           default: true
+          welcome: |
+            Welcome to the Multi Juicer lab! You started it, so you're the admin.
+
+            To invite your teams:
+
+              1. Click "Expose Port" at the top right of this page. Choose machine
+                 k3s-01 and port 30080, and set the access to Public. Copy the URL.
+
+              2. Run this with your URL and any team names you like (up to 4 teams):
+
+                   team-links https://YOUR-PUBLIC-URL red-team blue-team
+
+              3. Send each team its own link. Opening it signs them in, so they
+                 don't need a team name, a passcode, or a Labs account.
+
+            Try a link in a private browser window first. If it asks you to sign in to
+            Labs, the port is still private. Expose it again with Public access.
+
+            Other commands:
+
+              team-links                      Show the links again
+              team-links green-team           Add a team
+              team-links --reset red-team     Replace a link that leaked
+              team-links --admin              Get your sign-in link for the admin page
+
+            Before you share:
+
+              * The public URL is open to the internet. Anyone who has it can see the
+                scoreboard, and can create a team while there are fewer than 4.
+              * A team link works like a password. Send it privately.
+              * Keep this terminal and the admin link to yourself.
+              * Juice Shop is vulnerable on purpose. Don't enter real passwords or
+                personal data.
+
+            The Multi Juicer tab only works for you, so don't share links from there.
       drives:
-        - source: k3s-bare
+        - source: oci://ghcr.io/lpmi-13/multi-juicer-lab-rootfs:v1@sha256:7a7382e32b91505b32ec541b001d09f6c60b33a3d820538bd1c7751abb81d0fa
           mount: /
           size: 30GiB
       network:
@@ -24,6 +89,185 @@ playground:
       resources:
         cpuCount: 2
         ramSize: 4GiB
+  startupFiles:
+    - path: /etc/multi-juicer/network-policy.yaml
+      owner: root
+      mode: "644"
+      content: |
+        # Only Multi Juicer may connect to a team's Juice Shop, so teams can't reach each other's.
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: juice-shop-ingress
+          namespace: multi-juicer
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: juice-shop
+              app.kubernetes.io/part-of: multi-juicer
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: multi-juicer
+                      app.kubernetes.io/part-of: multi-juicer
+              ports:
+                - protocol: TCP
+                  port: 3000
+    - path: /usr/local/bin/team-links
+      owner: root
+      mode: "755"
+      content: |
+        #!/usr/bin/env python3
+        """Create Multi Juicer teams and print a join link for each one.
+
+          team-links URL TEAM [TEAM ...]   create teams and print their links
+          team-links                       print the links for all teams again
+          team-links TEAM [TEAM ...]       add teams, using the URL from last time
+          team-links --reset TEAM          replace a team's link
+          team-links --admin               print the admin sign-in link
+
+        URL is the address you get by exposing port 30080 with Public access.
+        """
+        import argparse
+        import base64
+        import json
+        import os
+        from pathlib import Path
+        import re
+        import socket
+        import subprocess
+        import sys
+        import urllib.error
+        import urllib.parse
+        import urllib.request
+
+        API = f"http://{socket.gethostname()}:30080/multi-juicer/api"
+        STATE = Path("/var/lib/multi-juicer-lab/team-links.json")
+        EXPOSE = "Expose port 30080 on k3s-01 with Public access, then pass the new URL."
+
+
+        def call(method, url, body=None, cookie=""):
+            headers = {"Content-Type": "application/json", "Cookie": cookie}
+            data = None if body is None else json.dumps(body).encode()
+            request = urllib.request.Request(url, data, headers, method=method)
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    return response.status, response.headers, response.read().decode()
+            except urllib.error.HTTPError as error:
+                return error.code, error.headers, error.read().decode()
+            except OSError as error:
+                return 0, {}, str(error)
+
+
+        def public_origin(value):
+            # The VM can't reach its own exposed URL, so this only checks the address format.
+            host = urllib.parse.urlsplit(value if "://" in value else "https://" + value).netloc
+            if not re.fullmatch(r"[0-9a-z-]+\.node-[0-9a-z-]+\.iximiuz\.com", host):
+                sys.exit(f"{value} isn't an exposed port's URL. {EXPOSE}")
+            return "https://" + host
+
+
+        def save(state):
+            # Multi Juicer only stores passcode hashes, so this is the only readable copy.
+            STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            temporary = STATE.with_suffix(".tmp")
+            temporary.write_text(json.dumps(state))
+            temporary.replace(STATE)
+
+
+        def get_passcode(team, exists, reset, saved, cookie):
+            """Return (passcode, None) or (None, problem)."""
+            if exists and reset:
+                status, _, body = call("POST", f"{API}/admin/teams/{team}/reset-passcode", {}, cookie)
+            elif exists:
+                if saved and call("POST", f"{API}/teams/{team}/join", {"passcode": saved})[0] == 200:
+                    return saved, None
+                return None, ("This team was created or changed on the website, so its passcode isn't "
+                              f"known here. To replace it, run: team-links --reset {team}")
+            else:
+                status, _, body = call("POST", f"{API}/teams/{team}/join", {})
+            if status == 200:
+                return json.loads(body)["passcode"], None
+            if "Reached Maximum Instance Count" in body:
+                return None, "Not created: every team slot is taken. Delete a team on the admin page first."
+            return None, f"Multi Juicer returned an error ({status}): {body.strip()}"
+
+
+        def main():
+            parser = argparse.ArgumentParser(
+                description=__doc__, usage=argparse.SUPPRESS,
+                formatter_class=argparse.RawDescriptionHelpFormatter)
+            parser.add_argument("items", nargs="*", help=argparse.SUPPRESS)
+            parser.add_argument("--reset", action="store_true", help=argparse.SUPPRESS)
+            parser.add_argument("--admin", action="store_true", help=argparse.SUPPRESS)
+            args = parser.parse_args()
+            urls = [item for item in args.items if "." in item or "/" in item]
+            teams = list(dict.fromkeys(item for item in args.items if item not in urls))
+            if len(urls) > 1:
+                sys.exit("Pass one URL.")
+            for team in teams:
+                if team == "admin" or not re.fullmatch(r"[a-z0-9][-a-z0-9]{1,14}[a-z0-9]", team):
+                    sys.exit(f"Can't use {team!r} as a team name. Use 3 to 16 lowercase letters, numbers, "
+                             "or hyphens, starting and ending with a letter or number. 'admin' is reserved.")
+            if args.reset and not teams:
+                sys.exit("Name the team to reset, for example: team-links --reset red-team")
+            if os.geteuid() != 0:
+                os.execvp("sudo", ["sudo", os.path.abspath(__file__), *sys.argv[1:]])
+            os.umask(0o077)
+
+            if call("GET", API + "/readiness")[0] != 200:
+                sys.exit("Multi Juicer isn't ready yet. Wait for the installation to finish, then try again.")
+            state = json.loads(STATE.read_text()) if STATE.exists() else {"url": "", "passcodes": {}}
+            if urls:
+                state["url"] = public_origin(urls[0])
+            if not state["url"]:
+                sys.exit(f"I need the public URL first. {EXPOSE}\n"
+                         "Example: team-links https://YOUR-PUBLIC-URL red-team blue-team")
+            save(state)
+            base = state["url"] + "/multi-juicer/teams"
+
+            admin = base64.b64decode(subprocess.check_output([
+                "kubectl", "--kubeconfig=/etc/rancher/k3s/k3s.yaml", "-n", "multi-juicer",
+                "get", "secret", "multi-juicer-secret", "-o", "jsonpath={.data.adminPassword}",
+            ])).decode()
+            if args.admin:
+                print(f"Admin sign-in link. Don't share it:\n\n  {base}/admin/joining#{admin}\n")
+                return
+            status, headers, _ = call("POST", API + "/teams/admin/join", {"passcode": admin})
+            if status != 200:
+                sys.exit(f"Couldn't sign in to Multi Juicer as the admin ({status}).")
+            cookie = headers["Set-Cookie"].split(";", 1)[0]
+            instances = json.loads(call("GET", API + "/admin/all", cookie=cookie)[2])["instances"]
+            existing = {instance["team"] for instance in instances}
+            if args.reset and (unknown := [team for team in teams if team not in existing]):
+                sys.exit(f"No such team: {', '.join(unknown)}")
+            teams = teams or sorted(existing)
+            if not teams:
+                sys.exit("There are no teams yet. Name at least one, for example: team-links red-team blue-team")
+
+            links = problems = 0
+            for team in teams:
+                passcode, problem = get_passcode(
+                    team, team in existing, args.reset, state["passcodes"].get(team), cookie)
+                if problem:
+                    problems += 1
+                    print(f"\n{team}\n  {problem}")
+                    continue
+                links += 1
+                state["passcodes"][team] = passcode
+                save(state)
+                print(f"\n{team}\n  {base}/{team}/joining#{passcode}")
+            if links:
+                print("\nSend each team only its own link. Anyone who opens a link joins that team."
+                      "\nTry one in a private browser window first. If it asks you to sign in to Labs,"
+                      "\nthe port is still private: expose it again with Public access.")
+            sys.exit(1 if problems else 0)
+
+
+        if __name__ == "__main__":
+            main()
   tabs:
     - kind: terminal
       name: Terminal
@@ -33,7 +277,30 @@ playground:
       machine: k3s-01
       number: 30080
       target: window
+  initTasks:
+    install_multi_juicer:
+      init: true
+      machine: k3s-01
+      user: root
+      timeout_seconds: 600
+      run: |
+        set -euo pipefail
+        export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+        kubectl wait --for=condition=Ready node/k3s-01 --timeout=180s
+        # Multi Juicer allows one team fewer than maxInstances, so 5 means four teams.
+        helm install multi-juicer oci://ghcr.io/juice-shop/multi-juicer/helm/multi-juicer \
+          --version 10.5.0 --namespace multi-juicer --create-namespace \
+          --set cookie.secure=true --set config.maxInstances=5 \
+          --wait --timeout 5m
+        kubectl apply -f /etc/multi-juicer/network-policy.yaml
+
+        kubectl -n multi-juicer patch service multi-juicer --type=merge \
+          --patch '{"spec":{"type":"NodePort","ports":[{"name":"web","port":8080,"nodePort":30080}]}}'
+        curl --fail --silent --show-error --max-time 5 \
+          --retry 12 --retry-all-errors --retry-delay 2 \
+          http://k3s-01:30080/multi-juicer/api/readiness
   accessControl:
-    canList: [owner]
-    canRead: [owner]
-    canStart: [owner]
+    canList: [anyone]
+    canRead: [anyone]
+    canStart: [authenticated]
